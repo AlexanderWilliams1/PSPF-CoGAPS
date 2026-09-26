@@ -103,7 +103,7 @@ pip install -r requirements.txt
 
 The study environment used R 4.5.3 with Bioconductor 3.22. Recorded package
 versions include CoGAPS 3.30.0, Rhdf5lib 1.32.0, Biobase 2.70.0,
-BiocGenerics 0.56.0, and BiocManager 1.30.27. A complete R lockfile is not
+BiocGenerics 0.56.0, optparse 1.8.2, and BiocManager 1.30.27. A complete R lockfile is not
 currently provided.
 
 Install the required R packages with Bioconductor and CRAN, for example:
