@@ -19,7 +19,6 @@
   },
   "parallel": {
     "n_core": 52,
-    "max_mem_gb": 128,
     "nthreads_per_job": 4,
     "n_partitions": 12,
     "job_timeout_h": 72.0
