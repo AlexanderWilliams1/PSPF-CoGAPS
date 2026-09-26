@@ -6,7 +6,7 @@ main_cogaps.py
 
 CoGAPS HMR-lite with cell-subset consensus and a true serial
 Broad -> Fine workflow:
-  1. Broad anchors, default [3, 5, 8, 12]
+  1. Broad anchors, default [3, 6, 9, 12]
   2. Select one adjacent broad bracket from SSR gain deceleration
   3. Fine sweep only over every integer K inside that bracket
   4. Select K* from the continuous fine grid
@@ -114,7 +114,8 @@ def load_h5ad_to_csr(path: str | Path, return_barcodes: bool = False):
         raise ValueError(f"D contains negative values: min={D.min()}")
     if D.max() > 50.0:
         raise ValueError(
-            f"D max value {D.max()} exceeds sane bound for log2(CPM/10+1)."
+            f"D max value {D.max()} is unexpectedly large for the expected "
+            "log1p(CPT10k) input."
         )
 
     if return_barcodes:
@@ -179,7 +180,7 @@ CPCC_LOW_LOADING_PCTL: float = 5.0
 CPPC_HEURISTIC_THRESHOLD: float = 0.70
 SCALE_RATIO_WARN: float = 2.0
 
-DEFAULT_BROAD_K: Tuple[int, ...] = (3, 5, 8, 12)
+DEFAULT_BROAD_K: Tuple[int, ...] = (3, 6, 9, 12)
 DEFAULT_SEARCH_K_MIN: int = 3
 DEFAULT_SEARCH_K_MAX: int = 12
 
@@ -1583,7 +1584,7 @@ def parse_args():
         nargs="+",
         type=int,
         default=list(DEFAULT_BROAD_K),
-        help="Sparse broad anchors, e.g. --broad_K 3 5 8 12",
+        help="Sparse broad anchors, e.g. --broad_K 3 6 9 12",
     )
     parser.add_argument(
         "--search_K_min", type=int, default=DEFAULT_SEARCH_K_MIN
@@ -1601,7 +1602,6 @@ def parse_args():
     )
     parser.add_argument("--sparse", choices=["TRUE", "FALSE"], default="TRUE")
     parser.add_argument("--n_core", type=int, default=0)
-    parser.add_argument("--max_mem_gb", type=float, default=0.0)
     parser.add_argument("--nthreads_per_job", type=int, default=4)
     parser.add_argument("--n_partitions", type=int, default=0)
     parser.add_argument("--job_timeout_h", type=float, default=72.0)
@@ -1679,7 +1679,7 @@ def main() -> None:
     if worker_help.returncode != 0 or "--fixedA" not in help_text:
         log.error(
             "R worker must support --fixedA for cell-subset Phase 2. "
-            "Use cogaps_worker2.3_cell_subset.R."
+            "Use the cogaps_worker.R supplied with this repository."
         )
         sys.exit(1)
 
@@ -1688,12 +1688,6 @@ def main() -> None:
         if args.n_core > 0
         else (psutil.cpu_count(logical=False) or 1)
     )
-    max_mem_gb = (
-        args.max_mem_gb
-        if args.max_mem_gb > 0
-        else psutil.virtual_memory().available / 1e9
-    )
-    del max_mem_gb  # retained in config for compatibility and reporting stability
     t_start = time.time()
 
     # Stage 0: Load & Preprocess
