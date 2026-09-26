@@ -117,7 +117,7 @@ Place the input at the default path:
 data/cogaps_input.h5ad
 ~~~
 
-The loader in main_cogaps.py expects a specific HDF5/AnnData-like layout, which is processed by [data_preprocess_for_PSPF](https://github.com/AlexanderWilliams1/data_preprocess_for_PSPF):
+The loader in main_cogaps.py expects a specific HDF5/AnnData-like layout, which is processed by [data_preprocess_for_PSPF](https://github.com/AlexanderWilliams1/data_preprocess_for_PSPF "View that repository" ):
 
 - /X must contain a non-negative genes x cells matrix.
 - /var must contain one gene identifier per row of /X.
