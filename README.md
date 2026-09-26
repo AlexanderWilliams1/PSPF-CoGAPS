@@ -117,7 +117,7 @@ Place the input at the default path:
 data/cogaps_input.h5ad
 ~~~
 
-The loader in main_cogaps.py expects a specific HDF5/AnnData-like layout:
+The loader in main_cogaps.py expects a specific HDF5/AnnData-like layout, which is processed by [data_preprocess_for_PSPF](https://github.com/AlexanderWilliams1/data_preprocess_for_PSPF):
 
 - /X must contain a non-negative genes x cells matrix.
 - /var must contain one gene identifier per row of /X.
@@ -196,7 +196,7 @@ inside an existing Apptainer image, provide the image path explicitly:
 APPTAINER_IMAGE=/path/to/cogaps.sif ./run_cogaps.sh
 ~~~
 
-No author-specific container path is assumed by the repository.
+The author recommend users should modify this to their real-world runtime path.
 
 ## Main outputs
 
