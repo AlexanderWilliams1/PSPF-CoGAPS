@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 # BUILD: CELL_SUBSET_CONSENSUS_HMR_LITE_CORE_v20260726_5_1
 """
-main_cogaps5.1_cell_subset.py
+main_cogaps.py
 
 CoGAPS HMR-lite with cell-subset consensus and a true serial
 Broad -> Fine workflow:
@@ -1576,7 +1576,7 @@ def parse_args():
     )
     parser.add_argument("--config", default=None)
     parser.add_argument("--input", default=None)
-    parser.add_argument("--output", default="./cogaps_results")
+    parser.add_argument("--output", default="./results")
 
     parser.add_argument(
         "--broad_K",
@@ -1609,7 +1609,7 @@ def parse_args():
     parser.add_argument("--pm_r_script", default="./run_patternmarkers.R")
     parser.add_argument(
         "--r_script",
-        default="./cogaps_worker2.3_cell_subset.R",
+        default="./cogaps_worker.R",
     )
     parser.add_argument("--rscript_bin", default="Rscript")
     parser.add_argument("--rlib", default="")

@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # =====================================================================
-# cogaps_worker2.3_cell_subset.R
+# cogaps_worker.R
 # CoGAPS executor with Phase 1/2 + native Asd/Psd + chiSq log
 # =====================================================================
 # Phase 1: independent run per partition (default)

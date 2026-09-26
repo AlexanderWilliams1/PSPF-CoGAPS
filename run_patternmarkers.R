@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # =====================================================================
-# run_patternmarkers4_core.R  --  patternMarkers(cut) annotation only
+# run_patternmarkers.R  --  patternMarkers(cut) annotation only
 # =====================================================================
 # Inputs: A_mean.csv, P_mean.csv, A_sd.csv, P_sd.csv
 # Outputs: marker genes, scores, ranks, summary, and descriptive activity

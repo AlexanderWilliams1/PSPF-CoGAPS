@@ -1,0 +1,6 @@
+h5py
+numpy
+pandas
+psutil
+scipy
+scikit-learn

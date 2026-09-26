@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# R
+.Rhistory
+.RData
+.Rproj.user/
+
+# Generated results and inputs
+results/*
+!results/.gitkeep
+data/*
+!data/README.md
+
+# Legacy/default generated directories
+cogaps_results/
+intermediate*/
+*.log
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

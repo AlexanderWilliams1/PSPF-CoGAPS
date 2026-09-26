@@ -22,7 +22,7 @@ set -euo pipefail
 # ---- launcher settings (edit these) ---------------------------------
 SESSION="cogaps"                       # tmux session name
 CONFIG="./cogaps_config.json"          # pipeline config (all params)
-APPTAINER_IMAGE="${APPTAINER_IMAGE:-/mnt/DATA/home/lenin823543/CoGAPS_3k/cogaps.sif}"                  # path to .sif to run inside Apptainer;
+APPTAINER_IMAGE="${APPTAINER_IMAGE:-}"                  # path to .sif to run inside Apptainer;
                                        # leave EMPTY to use system python+R.
 PYTHON="python3"                       # python interpreter (host or in-container)
 # ---------------------------------------------------------------------
@@ -37,7 +37,7 @@ OUTPUT="$("$PYTHON" - "$CONFIG" <<'PY'
 import json, sys
 c = json.load(open(sys.argv[1]))
 # support grouped {"paths":{"output":...}} or flat {"output":...}
-out = (c.get("paths", {}) or {}).get("output") or c.get("output") or "./cogaps_results"
+out = (c.get("paths", {}) or {}).get("output") or c.get("output") or "./results"
 print(out)
 PY
 )"
