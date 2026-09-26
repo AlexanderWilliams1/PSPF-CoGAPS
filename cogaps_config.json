@@ -1,0 +1,36 @@
+{
+  "_README": "True HMR-lite: Broad anchors -> data-driven Fine bracket -> continuous Fine sweep -> Phase 2 only at K*. Old K_min/K_max/K_step keys are intentionally unsupported.",
+  "paths": {
+    "input": "/mnt/DATA/home/lenin823543/CoGAPS_3k/input_data/cogaps_input.h5ad",
+    "output": "./cogaps_results"
+  },
+  "hmr": {
+    "broad_K": [3, 6, 9, 12],
+    "search_K_min": 3,
+    "search_K_max": 12
+  },
+  "cogaps": {
+    "seed": 42,
+    "niter": 50000,
+    "nsnap": 50,
+    "phase": "sampling",
+    "async_updates": "TRUE",
+    "sparse": "TRUE"
+  },
+  "parallel": {
+    "n_core": 52,
+    "max_mem_gb": 128,
+    "nthreads_per_job": 4,
+    "n_partitions": 12,
+    "job_timeout_h": 72.0
+  },
+  "metrics": {
+    "max_genes_cpcc": 0
+  },
+  "interop": {
+    "r_script": "./cogaps_worker.R",
+    "pm_r_script": "./run_patternmarkers.R",
+    "rscript_bin": "Rscript",
+    "rlib": "~/R/x86_64-pc-linux-gnu-library/4.4"
+  }
+}
