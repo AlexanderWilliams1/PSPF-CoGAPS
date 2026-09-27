@@ -68,15 +68,6 @@ git clone https://github.com/AlexanderWilliams1/PSPF-CoGAPS.git
 cd PSPF-CoGAPS
 ~~~
 
-If the repository is private, authenticate with GitHub first, for example with
-GitHub CLI:
-
-~~~bash
-gh auth login
-gh repo clone AlexanderWilliams1/PSPF-CoGAPS
-cd PSPF-CoGAPS
-~~~
-
 To fetch later updates:
 
 ~~~bash
@@ -87,6 +78,8 @@ git pull
 
 The pipeline requires Python, R, and Rscript. The optional launcher also
 requires tmux. Apptainer is optional.
+
+Author recommended peers could use frozen Apptainer image archived in zenodo primarily:[Apptainer image](10.5281/zenodo.22985741) 
 
 ### Python environment
 
