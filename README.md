@@ -140,13 +140,13 @@ pip install -r requirements.txt
 
 The study environment used **R 4.5.3** with **Bioconductor 3.22**.
 
-The R package environment is recorded in `renv.lock`. From the repository root, the recorded package versions can be restored with:
+The study-critical R package versions are recorded in `renv.lock`. From the repository root, these pinned packages can be restored with:
 
 ```bash
 Rscript -e 'if (!requireNamespace("renv", quietly = TRUE)) install.packages("renv", repos="https://cloud.r-project.org"); renv::restore(prompt = FALSE)'
 ```
 
-This installs `renv` if necessary and restores the R and Bioconductor package versions recorded in `renv.lock`, including their dependencies.
+This installs `renv` if necessary and restores the package versions recorded in `renv.lock`. Package dependencies are resolved from the configured CRAN and Bioconductor 3.22 repositories.
 
 Key packages in the study environment include:
 
@@ -157,7 +157,7 @@ Key packages in the study environment include:
 - optparse 1.8.2
 - BiocManager 1.30.27
 
-For automated or agent-based reproduction outside the container, restoring from `renv.lock` is preferred over installing individual R packages manually.
+For manual reproduction outside the container, restoring from `renv.lock` is preferred over installing the study-critical R packages individually. The archived Apptainer image remains the reference for the complete study software environment, including the full dependency graph and system-level libraries.
 
 For the closest reproduction of the complete study environment, including system-level dependencies, use the archived Apptainer image above.
 
