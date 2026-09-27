@@ -9,8 +9,12 @@ configuration, but does not include study input data or generated outputs.
 ~~~text
 PSPF-CoGAPS/
 ├── README.md                 # Installation, input contract, and usage
+├── .Rprofile                 # Activates the project-local renv library
 ├── requirements.txt         # Pinned Python dependencies
 ├── renv.lock                # Pinned R dependency environment
+├── renv/
+│   ├── activate.R            # renv 1.2.4 project autoloader
+│   └── .gitignore            # Ignores local renv runtime state
 ├── cogaps_config.json        # Main pipeline configuration
 ├── main_cogaps.py            # HMR-lite controller and posterior assembly
 ├── cogaps_worker.R           # CoGAPS Phase 1 and Phase 2 worker
@@ -182,11 +186,12 @@ Apptainer image. The lockfile records the direct R dependencies required by
 this pipeline and their recursive `Depends`, `Imports`, and `LinkingTo`
 dependencies.
 
-Install `renv` if necessary and restore the locked environment from the
-repository root:
+The tracked `.Rprofile` sources `renv/activate.R`, which bootstraps the
+project's renv 1.2.4 environment when R is started from the repository root.
+Restore the locked environment with:
 
 ```bash
-Rscript -e 'if (!requireNamespace("renv", quietly = TRUE)) install.packages("renv", repos = "https://cloud.r-project.org"); renv::restore(prompt = FALSE)'
+Rscript -e 'renv::restore(prompt = FALSE)'
 ```
 
 CoGAPS 3.30.0 lists `Rcpp`, `BH`, and `testthat` under `LinkingTo`. Although
@@ -231,8 +236,10 @@ closure.
 #### Troubleshooting
 
 If the default Bioconductor server is inaccessible, use a mirror that provides
-the same Bioconductor 3.22 release and rerun `renv::restore()`. Do not replace
-the locked Bioconductor release with the current Bioconductor release.
+the same Bioconductor 3.22 release and rerun `renv::restore()`. Set the mirror
+for that R session with `options(BioC_mirror = "<mirror-base-URL>")` before
+calling `renv::restore()`. Do not replace the locked Bioconductor release with
+the current Bioconductor release.
 
 In some restricted container environments, process-management packages such as
 `processx` may fail because of `/proc` or PID-namespace restrictions rather
@@ -249,9 +256,15 @@ Place the input at the default path:
 data/cogaps_input.h5ad
 ~~~
 
-The loader in main_cogaps.py expects a specific HDF5/AnnData-like layout, which is processed by [data_preprocess_for_PSPF](https://github.com/AlexanderWilliams1/data_preprocess_for_PSPF "View that repository" ):
+For the manuscript cohorts, generate this file with
+[data_preprocess_for_PSPF](https://github.com/AlexanderWilliams1/data_preprocess_for_PSPF "View that repository" )
+and copy or link the corresponding
+`output/<cohort>/cogaps_input.h5ad` to the configured input path.
 
-- /X must contain a non-negative genes x cells matrix.
+The loader in main_cogaps.py expects the HDF5/AnnData-like layout produced by
+that preprocessing workflow:
+
+- /X must contain a non-negative genes x cells matrix. Sparse /X must use CSR encoding (`encoding-type = "csr_matrix"`).
 - /var must contain one gene identifier per row of /X.
 - /obs must contain one cell identifier per column of /X.
 - NaN and negative expression values are rejected.
@@ -288,10 +301,12 @@ path. Set it only when a custom R package library is required.
 
 The `parallel` section separates execution-resource settings from an analytical
 partitioning setting. `n_core` and `nthreads_per_job` control execution
-resources. `n_partitions` determines how cells are divided into independent
-CoGAPS subsets before alignment and consensus construction, so changing it can
-change the fitted representation and should not be treated as a hardware-only
-setting.
+resources. The tracked generic configuration uses `n_core = 0`, which uses the
+detected physical-core count; set a positive value when an explicit local or
+scheduler allocation should be respected. `n_partitions` determines how cells
+are divided into independent CoGAPS subsets before alignment and consensus
+construction, so changing it can change the fitted representation and should not
+be treated as a hardware-only setting.
 
 The tracked `cogaps_config.json` is a generic example with `n_partitions = 12`.
 The manuscript analyses used the following frozen partition counts:
@@ -301,6 +316,11 @@ The manuscript analyses used the following frozen partition counts:
 | Wu 2021 | 12 |
 | Pal 2021 | 22 |
 | Bassez 2021 | 12 |
+
+To reproduce a manuscript cohort, set `n_partitions` to the corresponding
+frozen value above before running the pipeline. In particular, Pal 2021 uses
+`n_partitions = 22`, not the generic default of 12. Use a separate output
+directory for each cohort.
 
 The frozen Broad-K anchors used for the study were `[3, 6, 9, 12]`, spanning the
 prespecified search range from 3 to 12.
@@ -320,7 +340,10 @@ results/
 ~~~
 
 Intermediate cell-subset checkpoints are stored beneath the output directory so
-an interrupted run can reuse compatible completed work.
+an interrupted run can resume completed work from the same input and analytical
+configuration. When the input matrix or analytical settings change, use a fresh
+output directory or remove the previous output before running again. Do not reuse
+checkpoints across different inputs or analytical configurations.
 
 ## Optional tmux launcher
 
@@ -347,7 +370,7 @@ inside an existing Apptainer image, provide the image path explicitly:
 APPTAINER_IMAGE=/path/to/cogaps.sif ./run_cogaps.sh
 ~~~
 
-The author recommend users should modify this to their real-world runtime path.
+Replace the example image path with the local path to the downloaded `.sif` file.
 
 ## Main outputs
 

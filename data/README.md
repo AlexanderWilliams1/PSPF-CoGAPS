@@ -4,13 +4,17 @@ Place the CoGAPS input file here as:
 
     data/cogaps_input.h5ad
 
+For the manuscript cohorts, generate this file with the upstream
+`data_preprocess_for_PSPF` workflow and copy or link the corresponding
+`output/<cohort>/cogaps_input.h5ad` here.
+
 The pipeline intentionally does not track study data in Git.
 
 ## Required layout
 
 The loader used by this repository expects:
 
-- /X: a non-negative expression matrix stored as genes x cells.
+- /X: a non-negative expression matrix stored as genes x cells. Sparse /X must use CSR encoding (`encoding-type = "csr_matrix"`).
 - /var: gene identifiers aligned to the rows of /X.
 - /obs: cell identifiers aligned to the columns of /X.
 

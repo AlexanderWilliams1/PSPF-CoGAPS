@@ -18,7 +18,7 @@
     "sparse": "TRUE"
   },
   "parallel": {
-    "n_core": 52,
+    "n_core": 0,
     "nthreads_per_job": 4,
     "n_partitions": 12,
     "job_timeout_h": 72.0

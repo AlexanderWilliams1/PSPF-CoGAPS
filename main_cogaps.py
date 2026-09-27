@@ -78,6 +78,14 @@ def load_h5ad_to_csr(path: str | Path, return_barcodes: bool = False):
 
         xg = f["X"]
         if isinstance(xg, h5py.Group):
+            encoding_type = xg.attrs.get("encoding-type")
+            if isinstance(encoding_type, (bytes, np.bytes_)):
+                encoding_type = encoding_type.decode("utf-8")
+            if encoding_type != "csr_matrix":
+                raise ValueError(
+                    f"{path}: sparse /X must use CSR encoding "
+                    f"(encoding-type='csr_matrix'); found {encoding_type!r}."
+                )
             data = np.asarray(xg["data"], dtype=np.float32)
             indices = np.asarray(xg["indices"], dtype=np.int32)
             indptr = np.asarray(xg["indptr"], dtype=np.int32)
