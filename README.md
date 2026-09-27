@@ -76,40 +76,90 @@ git pull
 
 ## Software requirements
 
-The pipeline requires Python, R, and Rscript. The optional launcher also
-requires tmux. Apptainer is optional.
+The pipeline requires:
 
-Author recommended peers could use frozen Apptainer image archived in zenodo primarily:[Apptainer image](10.5281/zenodo.22985741) 
+- **Python**
+- **R** (including `Rscript`)
+- **tmux** only when using the optional launcher
+- **Apptainer** only when using the pre-built container image
 
-### Python environment
+## Environment setup
 
-The study environment used Python 3.12.13. Python package versions are pinned in
-`requirements.txt`.
+Two setup options are provided. For the closest reproduction of the study environment, we recommend using the archived Apptainer image.
 
-~~~bash
+### Option 1: Pre-built Apptainer image (preferred)
+
+A pre-built Apptainer image containing the study environment is archived on Zenodo:
+
+[PSPF-CoGAPS Apptainer image](https://doi.org/10.5281/zenodo.22985741)
+
+This is the preferred option for reproducing the complete software environment used in the study.
+
+The image can be downloaded directly from the Zenodo record. For example:
+
+```bash
+curl -L "DIRECT_ZENODO_SIF_URL" -o PSPF-CoGAPS.sif
+```
+
+or:
+
+```bash
+wget -O PSPF-CoGAPS.sif "DIRECT_ZENODO_SIF_URL"
+```
+
+After downloading, the image can be inspected with:
+
+```bash
+apptainer inspect PSPF-CoGAPS.sif
+```
+
+and used to run commands in the archived environment, for example:
+
+```bash
+apptainer exec PSPF-CoGAPS.sif python --version
+apptainer exec PSPF-CoGAPS.sif Rscript --version
+```
+
+For automated or agent-based reproduction, use this archived image in preference to reconstructing the environment manually.
+
+### Option 2: Manual environment setup
+
+#### Python environment
+
+The study environment used **Python 3.12.13**. Python package versions are pinned in `requirements.txt`.
+
+From the repository root:
+
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-~~~
+```
 
-### R environment
+#### R environment
 
-The study environment used R 4.5.3 with Bioconductor 3.22. Recorded package
-versions include CoGAPS 3.30.0, Rhdf5lib 1.32.0, Biobase 2.70.0,
-BiocGenerics 0.56.0, optparse 1.8.2, and BiocManager 1.30.27. A complete R lockfile is not
-currently provided.
+The study environment used **R 4.5.3** with **Bioconductor 3.22**.
 
-Install the required R packages with Bioconductor and CRAN, for example:
+The R package environment is recorded in `renv.lock`. From the repository root, the recorded package versions can be restored with:
 
-~~~r
-install.packages("BiocManager")
-BiocManager::install("CoGAPS")
-install.packages("optparse")
-~~~
+```bash
+Rscript -e 'if (!requireNamespace("renv", quietly = TRUE)) install.packages("renv", repos="https://cloud.r-project.org"); renv::restore(prompt = FALSE)'
+```
 
-Python package versions are pinned to the versions recorded for the study
-environment. The R and Bioconductor versions used for the study are documented
-separately; a full R lockfile is not currently provided.
+This installs `renv` if necessary and restores the R and Bioconductor package versions recorded in `renv.lock`, including their dependencies.
+
+Key packages in the study environment include:
+
+- CoGAPS 3.30.0
+- Rhdf5lib 1.32.0
+- Biobase 2.70.0
+- BiocGenerics 0.56.0
+- optparse 1.8.2
+- BiocManager 1.30.27
+
+For automated or agent-based reproduction outside the container, restoring from `renv.lock` is preferred over installing individual R packages manually.
+
+For the closest reproduction of the complete study environment, including system-level dependencies, use the archived Apptainer image above.
 
 ## Input contract
 
