@@ -9,7 +9,8 @@ configuration, but does not include study input data or generated outputs.
 ~~~text
 PSPF-CoGAPS/
 ├── README.md                 # Installation, input contract, and usage
-├── requirements.txt         # Python dependencies
+├── requirements.txt         # Pinned Python dependencies
+├── renv.lock                # Pinned R dependency environment
 ├── cogaps_config.json        # Main pipeline configuration
 ├── main_cogaps.py            # HMR-lite controller and posterior assembly
 ├── cogaps_worker.R           # CoGAPS Phase 1 and Phase 2 worker
@@ -124,42 +125,121 @@ For automated or agent-based reproduction, use this archived image in preference
 
 ### Option 2: Manual environment setup
 
+This option reconstructs the language-level dependencies used by the pipeline.
+The archived Apptainer image remains the reference for the complete study
+environment, including operating-system libraries.
+
+The manual reconstruction described below was validated in a clean environment
+against the archived study image.
+
+#### Prerequisites
+
+The validated study environment uses:
+
+- Python 3.12.13
+- R 4.5.3
+- Bioconductor 3.22
+
+Installing the locked R packages from source requires a working C/C++ build
+toolchain and `make`. The clean-room restoration also required CMake and libuv
+development support. On Ubuntu 24.04, install:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y \
+    build-essential \
+    cmake \
+    libuv1-dev
+```
+
+The Ubuntu package manager resolves the corresponding libuv runtime dependency.
+
+Check the interpreter versions before installing the language-level
+dependencies:
+
+```bash
+python3 -c 'import sys; assert sys.version_info[:3] == (3, 12, 13), sys.version'
+Rscript -e 'stopifnot(as.character(getRversion()) == "4.5.3")'
+```
+
 #### Python environment
 
-The study environment used **Python 3.12.13**. Python package versions are pinned in `requirements.txt`.
+Python package versions are pinned in `requirements.txt`.
 
 From the repository root:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+python -m pip check
 ```
 
 #### R environment
 
-The study environment used **R 4.5.3** with **Bioconductor 3.22**.
+R package versions in `renv.lock` were derived from the archived study
+Apptainer image. The lockfile records the direct R dependencies required by
+this pipeline and their recursive `Depends`, `Imports`, and `LinkingTo`
+dependencies.
 
-The study-critical R package versions are recorded in `renv.lock`. From the repository root, these pinned packages can be restored with:
+Install `renv` if necessary and restore the locked environment from the
+repository root:
 
 ```bash
-Rscript -e 'if (!requireNamespace("renv", quietly = TRUE)) install.packages("renv", repos="https://cloud.r-project.org"); renv::restore(prompt = FALSE)'
+Rscript -e 'if (!requireNamespace("renv", quietly = TRUE)) install.packages("renv", repos = "https://cloud.r-project.org"); renv::restore(prompt = FALSE)'
 ```
 
-This installs `renv` if necessary and restores the package versions recorded in `renv.lock`. Package dependencies are resolved from the configured CRAN and Bioconductor 3.22 repositories.
+CoGAPS 3.30.0 lists `Rcpp`, `BH`, and `testthat` under `LinkingTo`. Although
+`testthat` is also listed under `Suggests`, it is required when this version
+of CoGAPS is built from source. Its recursive dependencies are already
+recorded in `renv.lock`; missing packages should not be replaced with
+unpinned current versions.
 
-Key packages in the study environment include:
+Verify the restored versions:
 
-- CoGAPS 3.30.0
-- Rhdf5lib 1.32.0
-- Biobase 2.70.0
-- BiocGenerics 0.56.0
-- optparse 1.8.2
-- BiocManager 1.30.27
+```bash
+Rscript -e 'stopifnot(
+  as.character(getRversion()) == "4.5.3",
+  as.character(BiocManager::version()) == "3.22",
+  as.character(packageVersion("CoGAPS")) == "3.30.0"
+)'
+```
 
-For manual reproduction outside the container, restoring from `renv.lock` is preferred over installing the study-critical R packages individually. The archived Apptainer image remains the reference for the complete study software environment, including the full dependency graph and system-level libraries.
+Then verify that the required packages load and that the restored project is
+consistent:
 
-For the closest reproduction of the complete study environment, including system-level dependencies, use the archived Apptainer image above.
+```bash
+Rscript -e '
+suppressPackageStartupMessages(library(CoGAPS))
+suppressPackageStartupMessages(library(optparse))
+renv::status()
+'
+```
+
+A successful restoration should complete without package-version mismatches,
+and `renv::status()` should report:
+
+```text
+No issues found -- the project is in a consistent state.
+```
+
+The archived study environment used R 4.5.3, Bioconductor 3.22, and CoGAPS
+3.30.0. The dependency lockfile was generated from the archived R library and
+validated by clean-room restoration against the image-derived dependency
+closure.
+
+#### Troubleshooting
+
+If the default Bioconductor server is inaccessible, use a mirror that provides
+the same Bioconductor 3.22 release and rerun `renv::restore()`. Do not replace
+the locked Bioconductor release with the current Bioconductor release.
+
+In some restricted container environments, process-management packages such as
+`processx` may fail because of `/proc` or PID-namespace restrictions rather
+than because of an R-package dependency problem. In that case, perform the
+manual restoration on a normal host environment or use the archived Apptainer
+image. Container-specific workarounds are not part of the standard installation
+procedure.
 
 ## Input contract
 
