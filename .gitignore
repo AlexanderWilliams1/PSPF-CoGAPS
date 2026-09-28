@@ -9,6 +9,9 @@ venv/
 .RData
 .Rproj.user/
 
+# Launcher runtime state
+.apptainer-home/
+
 # Generated results and inputs
 results/*
 !results/.gitkeep

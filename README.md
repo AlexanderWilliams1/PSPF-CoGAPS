@@ -19,7 +19,10 @@ PSPF-CoGAPS/
 ├── main_cogaps.py            # HMR-lite controller and posterior assembly
 ├── cogaps_worker.R           # CoGAPS Phase 1 and Phase 2 worker
 ├── run_patternmarkers.R      # PatternMarkers annotation
-├── run_cogaps.sh             # Optional tmux/Apptainer launcher
+├── run_cogaps.sh             # Explicit native/Apptainer tmux launcher
+├── scripts/
+│   └── bootstrap_option2_renv.R
+│                              # Verified project-local renv bootstrap
 ├── data/
 │   └── README.md             # Input-data layout; study data are not tracked
 └── results/
@@ -81,12 +84,16 @@ git pull
 
 ## Software requirements
 
-The pipeline requires:
+Choose one execution mode before installing or launching:
 
-- **Python**
-- **R** (including `Rscript`)
-- **tmux** only when using the optional launcher
-- **Apptainer** only when using the pre-built container image
+- **Option 1 / Apptainer:** Apptainer and the archived SIF; Python and R are
+  supplied by the image.
+- **Option 2 / native:** Python 3.12.13, R 4.5.3 (including `Rscript`), and
+  the system build prerequisites below.
+- **tmux:** only when using `run_cogaps.sh`.
+
+Do not set `APPTAINER_IMAGE` for an Option 2 launch. That variable explicitly
+selects the separate Apptainer execution mode.
 
 ## Environment setup
 
@@ -127,14 +134,32 @@ apptainer exec PSPF-CoGAPS.sif Rscript --version
 
 For automated or agent-based reproduction, use this archived image in preference to reconstructing the environment manually.
 
+#### Run with the archived image
+
+Use the explicit Apptainer mode:
+
+```bash
+chmod +x run_cogaps.sh
+RUN_MODE=apptainer \
+APPTAINER_IMAGE=/absolute/path/to/PSPF-CoGAPS.sif \
+./run_cogaps.sh
+```
+
+This mode runs Python and R from the SIF. It intentionally does not activate
+the checkout's `.venv` or project `renv` library; the launcher supplies a
+private writable container home and uses the image's frozen R library.
+
 ### Option 2: Manual environment setup
 
-This option reconstructs the language-level dependencies used by the pipeline.
-The archived Apptainer image remains the reference for the complete study
-environment, including operating-system libraries.
+This is the native execution mode: it reconstructs the language-level
+dependencies used by the pipeline and then runs them without setting
+`APPTAINER_IMAGE`. The archived Apptainer image remains the reference for the
+complete study environment, including operating-system libraries.
 
-The manual reconstruction described below was validated in a clean environment
-against the archived study image.
+The package closure below was clean-room restored using the archived image's
+validated interpreter versions. It does not by itself prove installation of R
+and Python from a blank operating-system image; provision those exact
+interpreters before continuing.
 
 #### Prerequisites
 
@@ -153,7 +178,8 @@ sudo apt-get update
 sudo apt-get install -y \
     build-essential \
     cmake \
-    libuv1-dev
+    libuv1-dev \
+    tmux
 ```
 
 The Ubuntu package manager resolves the corresponding libuv runtime dependency.
@@ -186,13 +212,19 @@ Apptainer image. The lockfile records the direct R dependencies required by
 this pipeline and their recursive `Depends`, `Imports`, and `LinkingTo`
 dependencies.
 
-The tracked `.Rprofile` sources `renv/activate.R`, which bootstraps the
-project's renv 1.2.4 environment when R is started from the repository root.
-Restore the locked environment with:
+The tracked `.Rprofile` sources `renv/activate.R` automatically whenever
+R starts from the project root. A cold checkout must bootstrap the project
+`renv` before ordinary R startup, so run the tracked bootstrap script with
+`--vanilla`:
 
 ```bash
-Rscript -e 'renv::restore(prompt = FALSE)'
+Rscript --vanilla scripts/bootstrap_option2_renv.R
 ```
+
+The script downloads exactly `renv 1.2.4`, verifies its SHA-256, installs it
+into the platform-specific project library, restores the lockfile into that
+library, and checks `renv::status()`. It does not edit `renv.lock` or
+`renv/activate.R`. Success ends with `OPTION2_RENV_BOOTSTRAP_PASS`.
 
 CoGAPS 3.30.0 lists `Rcpp`, `BH`, and `testthat` under `LinkingTo`. Although
 `testthat` is also listed under `Suggests`, it is required when this version
@@ -327,11 +359,14 @@ prespecified search range from 3 to 12.
 
 ## Run
 
-The most direct invocation is:
+After completing Option 2, invoke the restored project Python explicitly:
 
 ~~~bash
-python3 main_cogaps.py --config cogaps_config.json
+./.venv/bin/python main_cogaps.py --config cogaps_config.json
 ~~~
+
+Do not replace this with an `APPTAINER_IMAGE=...` command: that selects
+Option 1 instead of the native environment you just restored.
 
 The pipeline writes generated files under:
 
@@ -347,12 +382,36 @@ checkpoints across different inputs or analytical configurations.
 
 ## Optional tmux launcher
 
-The launcher keeps a long run alive after an SSH disconnect:
+The launcher keeps a long run alive after an SSH disconnect. It has two
+explicit, mutually exclusive modes.
+
+For Option 2, after the native environment has been restored:
 
 ~~~bash
 chmod +x run_cogaps.sh
 ./run_cogaps.sh
 ~~~
+
+This defaults to `RUN_MODE=native`, `./.venv/bin/python`, and `Rscript`
+from the current PATH. If R is installed at a non-default location, provide it
+explicitly:
+
+~~~bash
+RSCRIPT_BIN=/absolute/path/to/Rscript ./run_cogaps.sh
+~~~
+
+For Option 1, use the archived image explicitly:
+
+~~~bash
+RUN_MODE=apptainer \
+APPTAINER_IMAGE=/absolute/path/to/PSPF-CoGAPS.sif \
+./run_cogaps.sh
+~~~
+
+The container mode creates `.apptainer-home/` inside the checkout for
+container-private runtime state and disables the project `renv` autoloader,
+so it uses the SIF's frozen R library. Do not set `APPTAINER_IMAGE` in native
+mode.
 
 Useful commands are:
 
@@ -362,15 +421,6 @@ Useful commands are:
 ./run_cogaps.sh log
 ./run_cogaps.sh stop
 ~~~
-
-By default the launcher uses the system Python and R installations. To run
-inside an existing Apptainer image, provide the image path explicitly:
-
-~~~bash
-APPTAINER_IMAGE=/path/to/cogaps.sif ./run_cogaps.sh
-~~~
-
-Replace the example image path with the local path to the downloaded `.sif` file.
 
 ## Main outputs
 

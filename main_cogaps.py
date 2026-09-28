@@ -1676,7 +1676,15 @@ def main() -> None:
         log.error("Cannot validate R worker fixed-A support: %s", exc)
         sys.exit(1)
     help_text = (worker_help.stdout or "") + (worker_help.stderr or "")
-    if worker_help.returncode != 0 or "--fixedA" not in help_text:
+    if worker_help.returncode != 0:
+        detail = help_text.strip() or "(the R worker produced no output)"
+        log.error(
+            "R worker preflight failed with exit code %d:\n%s",
+            worker_help.returncode,
+            detail[-4000:],
+        )
+        sys.exit(1)
+    if "--fixedA" not in help_text:
         log.error(
             "R worker must support --fixedA for cell-subset Phase 2. "
             "Use the cogaps_worker.R supplied with this repository."

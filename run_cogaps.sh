@@ -14,46 +14,139 @@
 #                              #   rerun ./run_cogaps.sh to resume)
 #   ./run_cogaps.sh status     # is it running?
 #
-# Edit the four launcher vars below. All pipeline parameters live in the JSON
-# config, not here.
+# Select one explicit run mode below; analytical parameters remain in the JSON
+# config.
 # =====================================================================
 set -euo pipefail
 
-# ---- launcher settings (edit these) ---------------------------------
-SESSION="cogaps"                       # tmux session name
-CONFIG="./cogaps_config.json"          # pipeline config (all params)
-APPTAINER_IMAGE="${APPTAINER_IMAGE:-}"                  # path to .sif to run inside Apptainer;
-                                       # leave EMPTY to use system python+R.
-PYTHON="python3"                       # python interpreter (host or in-container)
-# ---------------------------------------------------------------------
+# ---- launcher settings ---------------------------------------------------
+#
+# Select exactly one mode:
+#   RUN_MODE=native      use the restored Option 2 project environment
+#   RUN_MODE=apptainer   use the archived SIF environment
+#
+# Native mode defaults to ./.venv/bin/python. Set PYTHON and/or RSCRIPT_BIN
+# only when the restored interpreters live elsewhere.
 
 here() { cd "$(dirname "$(readlink -f "$0")")"; }
 here
 
-[ -f "$CONFIG" ] || { echo "ERROR: config not found: $CONFIG" >&2; exit 1; }
+SESSION="${SESSION:-cogaps}"
+CONFIG="${CONFIG:-$PWD/cogaps_config.json}"
+RUN_MODE="${RUN_MODE:-native}"
+APPTAINER_IMAGE="${APPTAINER_IMAGE:-}"
+APPTAINER_HOME="${APPTAINER_HOME:-$PWD/.apptainer-home}"
+PYTHON="${PYTHON:-}"
+RSCRIPT_BIN="${RSCRIPT_BIN:-Rscript}"
 
-# resolve output dir from the JSON (python is guaranteed available)
-OUTPUT="$("$PYTHON" - "$CONFIG" <<'PY'
-import json, sys
-c = json.load(open(sys.argv[1]))
-# support grouped {"paths":{"output":...}} or flat {"output":...}
-out = (c.get("paths", {}) or {}).get("output") or c.get("output") or "./results"
-print(out)
+fail() {
+    echo "ERROR: $*" >&2
+    exit 1
+}
+
+quote_cmd() {
+    printf '%q ' "$@"
+}
+
+require_executable() {
+    local executable="$1"
+    case "$executable" in
+        */*) [ -x "$executable" ] || fail "executable not found: $executable" ;;
+        *) command -v "$executable" >/dev/null 2>&1 ||
+           fail "executable not found on PATH: $executable" ;;
+    esac
+}
+
+container_exec() {
+    apptainer exec --cleanenv \
+        --home "$APPTAINER_HOME:$APPTAINER_HOME" \
+        --bind "$PWD:$PWD" \
+        --pwd "$PWD" \
+        --env "RENV_CONFIG_AUTOLOADER_ENABLED=FALSE" \
+        --env "RENV_PATHS_ROOT=$APPTAINER_HOME/renv" \
+        "$APPTAINER_IMAGE" "$@"
+}
+
+[ -f "$CONFIG" ] || fail "config not found: $CONFIG"
+
+case "$RUN_MODE" in
+    native)
+        [ -z "$APPTAINER_IMAGE" ] ||
+            fail "APPTAINER_IMAGE is set. Use RUN_MODE=apptainer to use an image, or unset APPTAINER_IMAGE for Option 2."
+        PYTHON="${PYTHON:-$PWD/.venv/bin/python}"
+        require_executable "$PYTHON"
+        require_executable "$RSCRIPT_BIN"
+        ;;
+    apptainer)
+        [ -n "$APPTAINER_IMAGE" ] ||
+            fail "RUN_MODE=apptainer requires APPTAINER_IMAGE=/path/to/PSPF-CoGAPS.sif"
+        [ -f "$APPTAINER_IMAGE" ] ||
+            fail "Apptainer image not found: $APPTAINER_IMAGE"
+        command -v apptainer >/dev/null 2>&1 ||
+            fail "apptainer is not available on PATH"
+        PYTHON="${PYTHON:-python3}"
+        mkdir -p "$APPTAINER_HOME"
+        container_exec "$PYTHON" --version >/dev/null
+        container_exec "$RSCRIPT_BIN" --version >/dev/null
+        ;;
+    *)
+        fail "RUN_MODE must be native or apptainer; got: $RUN_MODE"
+        ;;
+esac
+
+read_output_dir() {
+    if [ "$RUN_MODE" = "native" ]; then
+        "$PYTHON" - "$CONFIG" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as handle:
+    config = json.load(handle)
+output = (config.get("paths", {}) or {}).get("output")
+output = output or config.get("output") or "./results"
+print(output)
 PY
-)"
+    else
+        container_exec "$PYTHON" - "$CONFIG" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as handle:
+    config = json.load(handle)
+output = (config.get("paths", {}) or {}).get("output")
+output = output or config.get("output") or "./results"
+print(output)
+PY
+    fi
+}
+
+OUTPUT="$(read_output_dir)"
 mkdir -p "$OUTPUT"
 LOG="$OUTPUT/run.log"
 
-# build the command that runs inside tmux
-if [ -n "$APPTAINER_IMAGE" ]; then
-    [ -f "$APPTAINER_IMAGE" ] || { echo "ERROR: Apptainer image not found: $APPTAINER_IMAGE" >&2; exit 1; }
-    # --no-home blocks host $HOME from being mounted, preventing R from discovering ~/R/...; R_LIBS_USER is unset to stop the default library path fallback.
-    RUN="apptainer exec --cleanenv \
-        --no-home \
-        --bind \"$PWD\":\"$PWD\" \
-        --pwd \"$PWD\" \"$APPTAINER_IMAGE\" $PYTHON main_cogaps.py --config \"$CONFIG\""
+PIPELINE_CMD=(
+    "$PYTHON"
+    main_cogaps.py
+    --config "$CONFIG"
+    --rscript_bin "$RSCRIPT_BIN"
+)
+
+if [ "$RUN_MODE" = "native" ]; then
+    RUN="$(quote_cmd "${PIPELINE_CMD[@]}")"
 else
-    RUN="$PYTHON main_cogaps.py --config \"$CONFIG\""
+    CONTAINER_CMD=(
+        apptainer
+        exec
+        --cleanenv
+        --home "$APPTAINER_HOME:$APPTAINER_HOME"
+        --bind "$PWD:$PWD"
+        --pwd "$PWD"
+        --env "RENV_CONFIG_AUTOLOADER_ENABLED=FALSE"
+        --env "RENV_PATHS_ROOT=$APPTAINER_HOME/renv"
+        "$APPTAINER_IMAGE"
+        "${PIPELINE_CMD[@]}"
+    )
+    RUN="$(quote_cmd "${CONTAINER_CMD[@]}")"
 fi
 
 cmd="${1:-start}"
