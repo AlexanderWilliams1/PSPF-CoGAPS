@@ -264,7 +264,7 @@ and copy or link the corresponding
 The loader in main_cogaps.py expects the HDF5/AnnData-like layout produced by
 that preprocessing workflow:
 
-- /X must contain a non-negative genes x cells matrix. Sparse /X must use CSR encoding (`encoding-type = "csr_matrix"`).
+- /X must contain a non-negative genes x cells matrix. Sparse /X is expected to follow the CSR layout used by AnnData (`encoding-type = "csr_matrix"`).
 - /var must contain one gene identifier per row of /X.
 - /obs must contain one cell identifier per column of /X.
 - NaN and negative expression values are rejected.
