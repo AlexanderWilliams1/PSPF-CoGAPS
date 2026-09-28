@@ -14,7 +14,7 @@ The pipeline intentionally does not track study data in Git.
 
 The loader used by this repository expects:
 
-- /X: a non-negative expression matrix stored as genes x cells. Sparse /X must use CSR encoding (`encoding-type = "csr_matrix"`).
+- /X: a non-negative expression matrix stored as genes x cells. Sparse /X is expected to follow the CSR layout used by AnnData (`encoding-type = "csr_matrix"`).
 - /var: gene identifiers aligned to the rows of /X.
 - /obs: cell identifiers aligned to the columns of /X.
 
