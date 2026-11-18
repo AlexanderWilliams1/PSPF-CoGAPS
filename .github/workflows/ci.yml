@@ -1,0 +1,27 @@
+name: CoGAPS source checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check Python, shell and configuration
+        run: |
+          python -m py_compile main_cogaps.py
+          python -m json.tool cogaps_config.json > /dev/null
+          bash -n run_cogaps.sh
+      - name: Check that an image path alone cannot select Apptainer
+        run: |
+          if message=$(env -u RUN_MODE APPTAINER_IMAGE=/unused/image.sif bash run_cogaps.sh 2>&1); then
+            printf '%s\n' "$message"
+            exit 1
+          fi
+          printf '%s\n' "$message" | grep -F 'Use RUN_MODE=apptainer'
