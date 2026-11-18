@@ -92,8 +92,9 @@ Choose one execution mode before installing or launching:
   the system build prerequisites below.
 - **tmux:** only when using `run_cogaps.sh`.
 
-Do not set `APPTAINER_IMAGE` for an Option 2 launch. That variable explicitly
-selects the separate Apptainer execution mode.
+`run_cogaps.sh` defaults to `RUN_MODE=native`. For Option 1, set
+`RUN_MODE=apptainer` and use `APPTAINER_IMAGE` to specify the SIF path.
+Leave `APPTAINER_IMAGE` unset for Option 2.
 
 ## Environment setup
 
@@ -365,8 +366,8 @@ After completing Option 2, invoke the restored project Python explicitly:
 ./.venv/bin/python main_cogaps.py --config cogaps_config.json
 ~~~
 
-Do not replace this with an `APPTAINER_IMAGE=...` command: that selects
-Option 1 instead of the native environment you just restored.
+To launch with the archived image, use the [Option 1 launcher command](#run-with-the-archived-image),
+which sets both `RUN_MODE=apptainer` and `APPTAINER_IMAGE`.
 
 The pipeline writes generated files under:
 
