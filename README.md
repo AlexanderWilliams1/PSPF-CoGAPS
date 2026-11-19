@@ -414,7 +414,8 @@ container-private runtime state and disables the project `renv` autoloader,
 so it uses the SIF's frozen R library. Do not set `APPTAINER_IMAGE` in native
 mode.
 
-Useful commands are:
+For these commands, use the same launcher environment as at startup. For
+Apptainer, keep both `RUN_MODE=apptainer` and `APPTAINER_IMAGE` set.
 
 ~~~bash
 ./run_cogaps.sh status
